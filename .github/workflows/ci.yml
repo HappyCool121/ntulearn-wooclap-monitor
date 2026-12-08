@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 permissions:
   contents: read
 
@@ -38,5 +42,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx playwright install --with-deps chrome
+      - name: Ensure Google Chrome is available
+        run: |
+          if [ -x /opt/google/chrome/chrome ] && /opt/google/chrome/chrome --version; then
+            echo "Using preinstalled Google Chrome at /opt/google/chrome/chrome"
+          else
+            npx playwright install --with-deps chrome
+          fi
       - run: npm run test:browser
